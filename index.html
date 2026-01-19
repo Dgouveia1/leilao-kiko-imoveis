@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kiko Bim Imóveis | Leilões Online</title>
+    
+    <!-- Favicon para evitar erro 404 -->
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🏛️</text></svg>">
+    
+    <!-- Tailwind CSS (Estilização Moderna) -->
+    <!-- Nota: O aviso no console "cdn.tailwindcss.com should not be used in production" é normal neste ambiente de teste/protótipo. -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Supabase JS Library -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    
+    <!-- Icons (Lucide) -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f8fafc; }
+        h1, h2, h3, h4, .font-serif { font-family: 'Playfair Display', serif; }
+        
+        /* Custom Scrollbar for Carousel */
+        .scrollbar-hide::-webkit-scrollbar {
+            display: none;
+        }
+        .scrollbar-hide {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        
+        /* Smooth Scroll */
+        html { scroll-behavior: smooth; }
+
+        /* Loader Animation */
+        .loader {
+            border-top-color: #D4AF37; /* Dourado */
+            -webkit-animation: spinner 1.5s linear infinite;
+            animation: spinner 1.5s linear infinite;
+        }
+        @keyframes spinner {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Image Gradient Overlay */
+        .img-gradient {
+            background: linear-gradient(to top, rgba(15, 23, 42, 0.9) 0%, rgba(15, 23, 42, 0) 60%);
+        }
+    </style>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            dark: '#0F172A', // Slate 900 (Azul Profundo)
+                            primary: '#D4AF37', // Classic Gold (Dourado)
+                            primaryHover: '#B5932B', // Darker Gold for hover
+                            light: '#F8FAFC', // Slate 50
+                            accent: '#1E293B' // Slate 800
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="text-slate-800 bg-slate-50">
+
+    <!-- Debug Log Container (Visível apenas se houver erro crítico) -->
+    <div id="debug-log" class="hidden fixed bottom-0 left-0 w-full bg-red-900 text-white text-xs p-4 z-[100] max-h-40 overflow-y-auto font-mono"></div>
+
+    <!-- Navbar -->
+    <nav class="bg-brand-dark shadow-lg fixed w-full z-50 transition-all duration-300 border-b border-white/10" id="navbar">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-20 items-center">
+                <!-- Logo (Substituído imagem 404 por SVG Inline) -->
+                <div class="flex-shrink-0 flex items-center gap-3 cursor-pointer" onclick="window.scrollTo(0,0)">
+                    <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48cmVjdCB3aWR0aD0iMTAwIiBoZWlnaHQ9IjEwMCIgcng9IjEwIiBmaWxsPSIjMEYxNzJBIi8+PHBhdGggZD0iTTEwIDEwIEg5MCBWOTAgSDEwIFoiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI0Q0QUYzNyIgc3Ryb2tlLXdpZHRoPSIyIi8+PHRleHQgeD0iNTAiIHk9IjY1IiBmb250LWZhbWlseT0ic2VyaWYiIGZvbnQtc2l6ZT0iNTAiIGZvbnQtd2VpZ2h0PSJib2xkIiBmaWxsPSIjRDRBRjM3IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIj5LQjwvdGV4dD48L3N2Zz4=" alt="Kiko Bim Logo" class="h-12 w-auto object-contain bg-white/5 rounded-lg shadow-sm">
+                    <div class="flex flex-col">
+                        <span class="font-serif font-bold text-xl tracking-wide text-white leading-none">Kiko Bim</span>
+                        <span class="text-xs uppercase tracking-[0.2em] text-brand-primary">Leilões</span>
+                    </div>
+                </div>
+                
+                <!-- Desktop Menu -->
+                <div class="hidden md:flex space-x-8 items-center">
+                    <a href="#destaques" class="text-slate-300 hover:text-brand-primary font-medium transition-colors text-sm uppercase tracking-wide">Destaques</a>
+                    <a href="#imoveis" class="text-slate-300 hover:text-brand-primary font-medium transition-colors text-sm uppercase tracking-wide">Imóveis</a>
+                    <a href="#contato" class="text-slate-300 hover:text-brand-primary font-medium transition-colors text-sm uppercase tracking-wide">Contato</a>
+                    
+                    <!-- CTA Button -->
+                    <a href="#imoveis" class="bg-brand-primary hover:bg-brand-primaryHover text-brand-dark px-6 py-2.5 rounded-sm font-bold transition shadow-lg hover:shadow-brand-primary/20 transform hover:-translate-y-0.5">
+                        Ver Oportunidades
+                    </a>
+                </div>
+
+                <!-- Mobile menu button -->
+                <div class="md:hidden flex items-center">
+                    <button id="mobile-menu-btn" class="text-white hover:text-brand-primary focus:outline-none p-2">
+                        <i data-lucide="menu" class="w-8 h-8"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Mobile Menu Panel -->
+        <div id="mobile-menu" class="md:hidden hidden bg-brand-dark border-t border-slate-700 absolute w-full shadow-2xl">
+            <div class="px-4 pt-4 pb-6 space-y-2">
+                <a href="#destaques" class="block px-3 py-3 rounded-md text-base font-medium text-slate-200 hover:text-brand-primary hover:bg-white/5 border-l-4 border-transparent hover:border-brand-primary transition-all">Destaques</a>
+                <a href="#imoveis" class="block px-3 py-3 rounded-md text-base font-medium text-slate-200 hover:text-brand-primary hover:bg-white/5 border-l-4 border-transparent hover:border-brand-primary transition-all">Buscar Imóveis</a>
+                <a href="#contato" class="block px-3 py-3 rounded-md text-base font-medium text-slate-200 hover:text-brand-primary hover:bg-white/5 border-l-4 border-transparent hover:border-brand-primary transition-all">Contato</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero / Destaques (Carousel) -->
+    <section id="destaques" class="pt-32 pb-12 bg-gradient-to-b from-brand-dark to-slate-900 relative overflow-hidden">
+        <!-- Background decorative elements -->
+        <div class="absolute top-0 left-0 w-full h-full overflow-hidden opacity-10 pointer-events-none">
+            <div class="absolute -top-20 -right-20 w-96 h-96 bg-brand-primary rounded-full blur-3xl"></div>
+            <div class="absolute top-40 -left-20 w-72 h-72 bg-blue-600 rounded-full blur-3xl"></div>
+        </div>
+
+        <div class="max-w-7xl mx-auto px-4 relative z-10">
+            <div class="flex justify-between items-end mb-8 border-b border-slate-700/50 pb-4">
+                <div>
+                    <span class="text-brand-primary uppercase tracking-widest text-xs font-bold mb-2 block">Exclusividade</span>
+                    <h2 class="text-3xl md:text-4xl font-serif font-bold text-white">Destaques do Mês</h2>
+                </div>
+                <div class="flex gap-3">
+                    <button id="scroll-left" class="p-3 rounded-full bg-slate-800 text-white border border-slate-700 hover:border-brand-primary hover:text-brand-primary transition"><i data-lucide="chevron-left" class="w-5 h-5"></i></button>
+                    <button id="scroll-right" class="p-3 rounded-full bg-slate-800 text-white border border-slate-700 hover:border-brand-primary hover:text-brand-primary transition"><i data-lucide="chevron-right" class="w-5 h-5"></i></button>
+                </div>
+            </div>
+
+            <!-- Loading State Destaques -->
+            <div id="loader-destaques" class="flex justify-center items-center h-72 bg-white/5 rounded-xl backdrop-blur-sm">
+                <div class="loader ease-linear rounded-full border-4 border-t-4 border-slate-700 h-12 w-12"></div>
+            </div>
+
+            <!-- Carousel Container -->
+            <div id="destaques-container" class="flex overflow-x-auto space-x-6 pb-8 scrollbar-hide snap-x snap-mandatory py-4">
+                <!-- Items will be injected here via JS -->
+            </div>
+        </div>
+    </section>
+
+    <!-- Filtros e Busca -->
+    <section id="imoveis" class="py-10 bg-white sticky top-20 z-40 shadow-xl border-y border-slate-200">
+        <div class="max-w-7xl mx-auto px-4">
+            <form id="filter-form" class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+                <!-- Search Text -->
+                <div class="md:col-span-4 relative">
+                    <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                        <i data-lucide="search" class="text-brand-primary w-5 h-5"></i>
+                    </div>
+                    <input type="text" id="filter-text" placeholder="Buscar por bairro, tipo..." class="pl-10 w-full p-3.5 bg-slate-50 border border-slate-200 rounded text-slate-700 focus:ring-2 focus:ring-brand-primary focus:border-brand-primary outline-none transition placeholder-slate-400">
+                </div>
+
+                <!-- State Select -->
+                <div class="md:col-span-2">
+                    <select id="filter-uf" class="w-full p-3.5 bg-slate-50 border border-slate-200 rounded text-slate-700 focus:ring-2 focus:ring-brand-primary outline-none cursor-pointer hover:bg-slate-100 transition">
+                        <option value="">Estado (UF)</option>
+                        <!-- Options populated via JS -->
+                    </select>
+                </div>
+
+                <!-- City Select -->
+                <div class="md:col-span-3">
+                    <select id="filter-city" class="w-full p-3.5 bg-slate-50 border border-slate-200 rounded text-slate-700 focus:ring-2 focus:ring-brand-primary outline-none disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer hover:bg-slate-100 transition" disabled>
+                        <option value="">Selecione a Cidade</option>
+                    </select>
+                </div>
+
+                <!-- Order By -->
+                <div class="md:col-span-3">
+                    <select id="sort-order" class="w-full p-3.5 bg-slate-50 border border-slate-200 rounded text-slate-700 focus:ring-2 focus:ring-brand-primary outline-none cursor-pointer hover:bg-slate-100 transition">
+                        <option value="price-asc">Menor Preço</option>
+                        <option value="price-desc">Maior Preço</option>
+                        <option value="newest">Novas Oportunidades</option>
+                    </select>
+                </div>
+            </form>
+            
+            <!-- Active Filters Tags -->
+            <div id="active-filters" class="flex flex-wrap gap-2 mt-3 pl-1"></div>
+        </div>
+    </section>
+
+    <!-- Grid de Imóveis -->
+    <section class="py-12 bg-slate-50 min-h-screen">
+        <div class="max-w-7xl mx-auto px-4">
+            <div class="flex justify-between items-center mb-8">
+                <h3 class="text-2xl font-serif font-bold text-brand-dark">Imóveis Disponíveis</h3>
+                <span id="results-count" class="text-sm font-medium text-slate-500 bg-white border border-slate-200 px-4 py-1.5 rounded-full shadow-sm">Carregando catálogo...</span>
+            </div>
+
+            <!-- Loader Main -->
+            <div id="loader-main" class="flex justify-center items-center h-64">
+                <div class="loader ease-linear rounded-full border-4 border-t-4 border-slate-200 h-12 w-12"></div>
+            </div>
+
+            <!-- Grid -->
+            <div id="imoveis-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+                <!-- Cards injected here -->
+            </div>
+
+            <!-- Empty State -->
+            <div id="empty-state" class="hidden text-center py-20 bg-white rounded-lg shadow-sm border border-slate-100 mx-auto max-w-2xl">
+                <div class="bg-slate-50 p-6 rounded-full w-24 h-24 flex items-center justify-center mx-auto mb-6">
+                    <i data-lucide="search-x" class="w-10 h-10 text-slate-400"></i>
+                </div>
+                <h3 class="text-xl font-bold text-brand-dark mb-2">Nenhum imóvel encontrado</h3>
+                <p class="text-slate-500 max-w-md mx-auto mb-6">Não encontramos resultados para os filtros selecionados. Tente buscar em outra região.</p>
+                <button onclick="resetFilters()" class="text-brand-dark font-bold hover:text-brand-primary border-b-2 border-brand-primary/50 hover:border-brand-primary transition-all pb-1">Limpar todos os filtros</button>
+            </div>
+            
+            <!-- Load More -->
+            <div class="text-center mt-16 hidden" id="load-more-container">
+                <button id="btn-load-more" class="group bg-white border border-slate-300 text-brand-dark hover:border-brand-primary hover:text-brand-primary px-10 py-4 rounded font-semibold transition-all shadow-sm hover:shadow-md flex items-center gap-2 mx-auto">
+                    Carregar Mais Imóveis
+                    <i data-lucide="arrow-down" class="w-4 h-4 group-hover:translate-y-1 transition-transform"></i>
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer id="contato" class="bg-brand-dark text-white pt-16 pb-8 border-t-4 border-brand-primary">
+        <div class="max-w-7xl mx-auto px-4">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-12 mb-12">
+                <div>
+                    <div class="flex items-center gap-3 mb-6">
+                        <!-- Logo Footer (Substituído imagem 404 por SVG Inline) -->
+                        <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48cmVjdCB3aWR0aD0iMTAwIiBoZWlnaHQ9IjEwMCIgcng9IjEwIiBmaWxsPSIjMEYxNzJBIi8+PHBhdGggZD0iTTEwIDEwIEg5MCBWOTAgSDEwIFoiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI0Q0QUYzNyIgc3Ryb2tlLXdpZHRoPSIyIi8+PHRleHQgeD0iNTAiIHk9IjY1IiBmb250LWZhbWlseT0ic2VyaWYiIGZvbnQtc2l6ZT0iNTAiIGZvbnQtd2VpZ2h0PSJib2xkIiBmaWxsPSIjRDRBRjM3IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIj5LQjwvdGV4dD48L3N2Zz4=" alt="Kiko Bim Logo" class="h-10 bg-white/5 p-1 rounded">
+                        <div class="flex flex-col">
+                            <span class="font-serif font-bold text-xl leading-none">Kiko Bim</span>
+                            <span class="text-[10px] uppercase tracking-widest text-brand-primary">Negócios Imobiliários</span>
+                        </div>
+                    </div>
+                    <p class="text-slate-400 text-sm leading-relaxed mb-6">
+                        Líder em leilões imobiliários com transparência e segurança. 
+                        Oferecemos as melhores oportunidades de investimento no mercado nacional com assessoria completa.
+                    </p>
+                    <div class="flex gap-4">
+                        <a href="#" class="w-10 h-10 rounded bg-slate-800 flex items-center justify-center hover:bg-brand-primary hover:text-brand-dark transition"><i data-lucide="instagram" class="w-5 h-5"></i></a>
+                        <a href="#" class="w-10 h-10 rounded bg-slate-800 flex items-center justify-center hover:bg-brand-primary hover:text-brand-dark transition"><i data-lucide="facebook" class="w-5 h-5"></i></a>
+                        <a href="#" class="w-10 h-10 rounded bg-slate-800 flex items-center justify-center hover:bg-brand-primary hover:text-brand-dark transition"><i data-lucide="linkedin" class="w-5 h-5"></i></a>
+                    </div>
+                </div>
+                <div>
+                    <h4 class="font-serif font-bold text-lg mb-6 text-white border-l-4 border-brand-primary pl-3">Central de Atendimento</h4>
+                    <ul class="space-y-4 text-slate-300">
+                        <li class="flex items-start gap-3">
+                            <div class="bg-brand-primary/10 p-2 rounded text-brand-primary"><i data-lucide="phone" class="w-4 h-4"></i></div>
+                            <span class="text-sm">(11) 9999-9999 <br> <span class="text-slate-500 text-xs">Seg a Sex, 9h às 18h</span></span>
+                        </li>
+                        <li class="flex items-start gap-3">
+                            <div class="bg-brand-primary/10 p-2 rounded text-brand-primary"><i data-lucide="mail" class="w-4 h-4"></i></div>
+                            <span class="text-sm">contato@kikobim.com.br <br> <span class="text-slate-500 text-xs">Resposta em até 24h</span></span>
+                        </li>
+                        <li class="flex items-start gap-3">
+                            <div class="bg-brand-primary/10 p-2 rounded text-brand-primary"><i data-lucide="map-pin" class="w-4 h-4"></i></div>
+                            <span class="text-sm">Av. Paulista, 1000 - Cerqueira César<br>São Paulo, SP</span>
+                        </li>
+                    </ul>
+                </div>
+                <div>
+                    <h4 class="font-serif font-bold text-lg mb-6 text-white border-l-4 border-brand-primary pl-3">Navegação</h4>
+                    <ul class="space-y-3 text-slate-300">
+                        <li><a href="#" class="hover:text-brand-primary transition flex items-center gap-2"><i data-lucide="chevron-right" class="w-3 h-3 text-brand-primary"></i> Home</a></li>
+                        <li><a href="#imoveis" class="hover:text-brand-primary transition flex items-center gap-2"><i data-lucide="chevron-right" class="w-3 h-3 text-brand-primary"></i> Imóveis à Venda</a></li>
+                        <li><a href="#" class="hover:text-brand-primary transition flex items-center gap-2"><i data-lucide="chevron-right" class="w-3 h-3 text-brand-primary"></i> Dúvidas Frequentes</a></li>
+                        <li><a href="#" class="hover:text-brand-primary transition flex items-center gap-2"><i data-lucide="chevron-right" class="w-3 h-3 text-brand-primary"></i> Política de Privacidade</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="border-t border-slate-800 pt-8 flex flex-col md:flex-row justify-between items-center gap-4">
+                <p class="text-slate-500 text-xs">
+                    &copy; 2026 Kiko Bim Imóveis. Creci 12345-J. Todos os direitos reservados.
+                </p>
+                <p class="text-slate-600 text-xs flex items-center gap-1">
+                    Desenvolvido com <i data-lucide="code" class="w-3 h-3"></i> Tecnologia
+                </p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- JavaScript Logic -->
+    <script>
+        // --- CONFIGURAÇÃO SUPABASE ---
+        const SUPABASE_URL = 'https://mivgqkiucmqypxqrclrg.supabase.co';
+        const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1pdmdxa2l1Y21xeXB4cXJjbHJnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjQxNzY0MzksImV4cCI6MjA3OTc1MjQzOX0.INrWiRr9ApW_CwYlCra9PVDfwt2aT7N7XSHwbsU9G1M';
+        const SUPABASE_TABLE = 'imoveis_zuk_tratados'; // Tabela atualizada
+        
+        // Verifica se a biblioteca carregou antes de inicializar
+        let supabaseClient;
+        
+        function logDebug(message, data = null) {
+            console.log(`[KikoBim Debug] ${message}`, data || '');
+            const debugEl = document.getElementById('debug-log');
+            if (debugEl) {
+                // Apenas erros mostram o painel, mas todos logs vão pro console
+                const time = new Date().toLocaleTimeString();
+                const json = data ? JSON.stringify(data).substring(0, 100) + '...' : '';
+                // Descomentar linha abaixo para ver logs na tela (útil no mobile)
+                // debugEl.innerHTML += `<div>[${time}] ${message} ${json}</div>`; 
+            }
+        }
+
+        if (window.supabase) {
+            supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+            logDebug('Cliente Supabase inicializado.');
+        } else {
+            console.error('Supabase library not loaded');
+            document.getElementById('debug-log').classList.remove('hidden');
+            document.getElementById('debug-log').innerHTML = 'FATAL: Biblioteca Supabase não carregou.';
+        }
+
+        // --- ESTADO DA APLICAÇÃO ---
+        let allProperties = []; 
+        let filteredProperties = [];
+        let currentPage = 1;
+        const itemsPerPage = 9;
+
+        // --- DOM ELEMENTS ---
+        const gridEl = document.getElementById('imoveis-grid');
+        const destaqueEl = document.getElementById('destaques-container');
+        const loaderMain = document.getElementById('loader-main');
+        const loaderDestaques = document.getElementById('loader-destaques');
+        const countEl = document.getElementById('results-count');
+        const filterUf = document.getElementById('filter-uf');
+        const filterCity = document.getElementById('filter-city');
+        const filterText = document.getElementById('filter-text');
+        const sortOrder = document.getElementById('sort-order');
+        const emptyState = document.getElementById('empty-state');
+        const btnLoadMore = document.getElementById('btn-load-more');
+        const loadMoreContainer = document.getElementById('load-more-container');
+
+        // --- INICIALIZAÇÃO ---
+        document.addEventListener('DOMContentLoaded', () => {
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+            
+            if (supabaseClient) {
+                fetchProperties();
+            } else {
+                gridEl.innerHTML = '<div class="col-span-full text-center text-red-500 font-bold p-4 border border-red-200 bg-red-50 rounded">Erro Crítico: Falha ao inicializar conexão com banco de dados.</div>';
+                loaderMain.classList.add('hidden');
+                loaderDestaques.classList.add('hidden');
+            }
+            
+            // Event Listeners
+            filterUf.addEventListener('change', handleStateChange);
+            filterCity.addEventListener('change', applyFilters);
+            filterText.addEventListener('input', debounce(applyFilters, 300));
+            sortOrder.addEventListener('change', applyFilters);
+            btnLoadMore.addEventListener('click', () => {
+                currentPage++;
+                renderGrid(true);
+            });
+            
+            // Mobile Menu
+            document.getElementById('mobile-menu-btn').addEventListener('click', () => {
+                document.getElementById('mobile-menu').classList.toggle('hidden');
+            });
+            
+            // Carousel Scroll
+            document.getElementById('scroll-left').addEventListener('click', () => {
+                destaqueEl.scrollBy({ left: -320, behavior: 'smooth' });
+            });
+            document.getElementById('scroll-right').addEventListener('click', () => {
+                destaqueEl.scrollBy({ left: 320, behavior: 'smooth' });
+            });
+        });
+
+        // --- TRATAMENTO DE DADOS (SIMPLIFICADO PARA TABELA NOVA) ---
+        function cleanPropertyData(row) {
+            // A nova tabela já tem os dados separados, então o "tratamento" é mínimo.
+            // Apenas garantimos valores padrão e URLs corretas.
+            
+            const foto = (row.foto && row.foto.length > 5 && row.foto.startsWith('http')) 
+                ? row.foto 
+                : 'https://placehold.co/600x400/0F172A/D4AF37?text=Aguardando+Foto';
+
+            // Garante numérico (o banco já manda numérico, mas é bom garantir caso venha string do JSON)
+            const valor = row.valor_numerico ? parseFloat(row.valor_numerico) : 0;
+
+            return {
+                id: row.id,
+                tipo_imovel: row.tipo_imovel || 'Imóvel',
+                cidade: row.cidade || 'Não informado',
+                estado: row.estado || '',
+                bairro: row.bairro || '',
+                valor_numerico: valor,
+                link: row.link || '#',
+                foto: foto,
+                endereco_completo: row.endereco_completo || ''
+            };
+        }
+
+        // --- DATA FETCHING ---
+        async function fetchProperties() {
+            logDebug('Iniciando fetch na tabela: ' + SUPABASE_TABLE);
+            
+            try {
+                const { data, error } = await supabaseClient
+                    .from(SUPABASE_TABLE)
+                    .select('*')
+                    .limit(500); 
+
+                if (error) {
+                    logDebug('Erro recebido do Supabase:', error);
+                    throw error;
+                }
+
+                if (!data || data.length === 0) {
+                    logDebug('Atenção: A consulta retornou 0 registros.');
+                    // Vamos tentar ver se tem algo na tabela sem filtros, apenas count
+                    const { count } = await supabaseClient.from(SUPABASE_TABLE).select('*', { count: 'exact', head: true });
+                    logDebug(`Total de registros na tabela (count): ${count}`);
+                } else {
+                    logDebug(`Sucesso! ${data.length} registros recebidos.`);
+                    // Log do primeiro item para inspecionar estrutura
+                    logDebug('Exemplo do primeiro registro:', data[0]);
+                }
+
+                // Processamento simplificado
+                const processed = data.map(cleanPropertyData);
+                
+                // Remover duplicatas baseadas no Link (agora usando Set para performance)
+                const uniqueMap = new Map();
+                processed.forEach(item => {
+                    if(!uniqueMap.has(item.link)) {
+                        uniqueMap.set(item.link, item);
+                    }
+                });
+                
+                allProperties = Array.from(uniqueMap.values());
+                logDebug(`Registros após remover duplicatas: ${allProperties.length}`);
+                
+                populateFilters();
+                applyFilters();
+                renderDestaques();
+
+            } catch (err) {
+                console.error('Erro Fatal ao buscar dados:', err);
+                const debugEl = document.getElementById('debug-log');
+                debugEl.classList.remove('hidden');
+                debugEl.innerHTML += `<div><strong>ERRO AO CARREGAR DADOS:</strong> ${err.message || JSON.stringify(err)}</div>`;
+                
+                gridEl.innerHTML = `
+                    <div class="col-span-full flex flex-col items-center justify-center p-8 bg-red-50 text-red-800 rounded-lg border border-red-200">
+                        <i data-lucide="alert-triangle" class="w-12 h-12 mb-4 text-red-500"></i>
+                        <h3 class="font-bold text-lg mb-2">Falha na conexão</h3>
+                        <p class="text-sm mb-4 text-center">Não foi possível carregar os imóveis. O banco de dados pode estar indisponível ou vazio.</p>
+                        <p class="text-xs font-mono bg-white p-2 rounded border border-red-100">${err.message || 'Erro desconhecido'}</p>
+                    </div>`;
+                if (typeof lucide !== 'undefined') lucide.createIcons();
+            } finally {
+                loaderMain.classList.add('hidden');
+                loaderDestaques.classList.add('hidden');
+            }
+        }
+
+        // --- FILTROS ---
+        function populateFilters() {
+            const states = [...new Set(allProperties.map(p => p.estado).filter(Boolean))].sort();
+            states.forEach(uf => {
+                const option = document.createElement('option');
+                option.value = uf;
+                option.textContent = uf;
+                filterUf.appendChild(option);
+            });
+        }
+
+        function handleStateChange() {
+            const selectedUf = filterUf.value;
+            filterCity.innerHTML = '<option value="">Todas as Cidades</option>';
+            filterCity.disabled = !selectedUf;
+
+            if (selectedUf) {
+                const cities = [...new Set(allProperties
+                    .filter(p => p.estado === selectedUf)
+                    .map(p => p.cidade)
+                )].sort();
+
+                cities.forEach(city => {
+                    const option = document.createElement('option');
+                    option.value = city;
+                    option.textContent = city;
+                    filterCity.appendChild(option);
+                });
+            }
+            applyFilters();
+        }
+
+        function applyFilters() {
+            const uf = filterUf.value;
+            const city = filterCity.value;
+            const text = filterText.value.toLowerCase();
+            const sort = sortOrder.value;
+
+            filteredProperties = allProperties.filter(p => {
+                const matchUf = !uf || p.estado === uf;
+                const matchCity = !city || p.cidade === city;
+                // Busca textual agora olha tipo, bairro e cidade
+                const matchText = !text || 
+                                  (p.bairro && p.bairro.toLowerCase().includes(text)) || 
+                                  (p.tipo_imovel && p.tipo_imovel.toLowerCase().includes(text)) ||
+                                  (p.cidade && p.cidade.toLowerCase().includes(text));
+                return matchUf && matchCity && matchText;
+            });
+
+            filteredProperties.sort((a, b) => {
+                if (sort === 'price-asc') return a.valor_numerico - b.valor_numerico;
+                if (sort === 'price-desc') return b.valor_numerico - a.valor_numerico;
+                // Ordenação padrão por ID (assumindo que IDs maiores são mais recentes)
+                return b.id - a.id; 
+            });
+
+            currentPage = 1;
+            countEl.textContent = `${filteredProperties.length} imóveis`;
+            
+            if (filteredProperties.length === 0) {
+                emptyState.classList.remove('hidden');
+                gridEl.classList.add('hidden');
+                loadMoreContainer.classList.add('hidden');
+            } else {
+                emptyState.classList.add('hidden');
+                gridEl.classList.remove('hidden');
+                renderGrid(false);
+            }
+        }
+
+        function resetFilters() {
+            filterUf.value = '';
+            filterCity.value = '';
+            filterCity.disabled = true;
+            filterText.value = '';
+            applyFilters();
+        }
+
+        // --- RENDERIZAÇÃO ---
+        function formatCurrency(value) {
+            return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
+        }
+
+        function createCard(imovel) {
+            const imgSrc = imovel.foto; 
+            
+            // Tratamento para endereço incompleto
+            const localizacao = imovel.cidade + (imovel.estado ? ` / ${imovel.estado}` : '');
+            
+            return `
+            <div class="bg-white rounded shadow hover:shadow-2xl transition duration-300 overflow-hidden flex flex-col h-full border border-slate-100 group relative">
+                <div class="relative h-60 overflow-hidden bg-slate-200">
+                    <img src="${imgSrc}" 
+                         alt="${imovel.tipo_imovel}" 
+                         class="w-full h-full object-cover transform group-hover:scale-110 transition duration-700 ease-out" 
+                         loading="lazy"
+                         onerror="this.onerror=null; this.src='https://placehold.co/600x400/0F172A/D4AF37?text=Sem+Imagem';"
+                    >
+                    
+                    <div class="absolute top-0 left-0 w-full h-full bg-gradient-to-t from-black/50 to-transparent opacity-60"></div>
+
+                    <div class="absolute top-4 left-4 bg-brand-primary text-brand-dark text-[10px] font-bold px-3 py-1 rounded-sm shadow-md uppercase tracking-wider border border-white/20">
+                        2ª Praça
+                    </div>
+                    <div class="absolute bottom-4 left-4 text-white text-xs font-medium flex items-center gap-1">
+                        <i data-lucide="map-pin" class="w-3 h-3 text-brand-primary"></i> ${localizacao}
+                    </div>
+                </div>
+                
+                <div class="p-6 flex-1 flex flex-col justify-between relative">
+                    <!-- Detalhe decorativo -->
+                    <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-brand-primary to-transparent"></div>
+
+                    <div>
+                        <div class="flex justify-between items-start mb-2">
+                            <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">${imovel.tipo_imovel}</p>
+                            <span class="bg-slate-50 text-slate-500 text-[10px] px-2 py-0.5 rounded border border-slate-100">Ref: ${imovel.id}</span>
+                        </div>
+                        <h3 class="text-lg font-serif font-bold text-brand-dark leading-snug mb-2 line-clamp-2" title="${imovel.endereco_completo || ''}">${imovel.bairro || imovel.cidade}</h3>
+                        <p class="text-sm text-slate-500 line-clamp-2 mb-4 h-10 font-light border-l-2 border-slate-200 pl-3">${imovel.endereco_completo || 'Endereço sob consulta'}</p>
+                    </div>
+                    
+                    <div class="mt-4 pt-4 border-t border-slate-100">
+                        <div class="flex items-end justify-between">
+                            <div>
+                                <p class="text-xs text-slate-400 mb-0.5">Lance Inicial</p>
+                                <span class="text-xl font-bold text-brand-primary font-serif">${formatCurrency(imovel.valor_numerico)}</span>
+                            </div>
+                            <a href="${imovel.link}" target="_blank" class="bg-brand-dark hover:bg-brand-primary hover:text-brand-dark text-white w-10 h-10 flex items-center justify-center rounded-sm transition-all duration-300 shadow-lg group-hover:bg-brand-primary group-hover:text-brand-dark" title="Dar Lance">
+                                <i data-lucide="gavel" class="w-5 h-5"></i>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            `;
+        }
+
+        function renderGrid(append = false) {
+            const start = (currentPage - 1) * itemsPerPage;
+            const end = start + itemsPerPage;
+            
+            if (!append) {
+                gridEl.innerHTML = '';
+                filteredProperties.slice(0, itemsPerPage).forEach(imovel => {
+                    gridEl.innerHTML += createCard(imovel);
+                });
+            } else {
+                const newItems = filteredProperties.slice(start, end);
+                newItems.forEach(imovel => {
+                    const tempDiv = document.createElement('div');
+                    tempDiv.innerHTML = createCard(imovel);
+                    gridEl.appendChild(tempDiv.firstElementChild);
+                });
+            }
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+
+            if (end >= filteredProperties.length) {
+                loadMoreContainer.classList.add('hidden');
+            } else {
+                loadMoreContainer.classList.remove('hidden');
+            }
+        }
+
+        function renderDestaques() {
+            const destaques = [...allProperties]
+                .sort((a, b) => b.valor_numerico - a.valor_numerico)
+                .slice(0, 8); 
+
+            destaqueEl.innerHTML = '';
+            
+            if (destaques.length === 0) {
+                destaqueEl.innerHTML = '<div class="text-center w-full text-slate-400 py-8">Nenhum destaque disponível no momento.</div>';
+                return;
+            }
+
+            destaques.forEach(imovel => {
+                const card = `
+                <div class="snap-center shrink-0 w-80 sm:w-96 bg-brand-dark rounded-xl shadow-2xl overflow-hidden relative group cursor-pointer border border-white/10" onclick="window.open('${imovel.link}', '_blank')">
+                    <div class="h-64 relative overflow-hidden">
+                        <div class="absolute inset-0 img-gradient z-10 transition-opacity duration-500 group-hover:opacity-80"></div>
+                        <img src="${imovel.foto}" 
+                             class="w-full h-full object-cover transform group-hover:scale-105 transition duration-700 ease-in-out opacity-90 group-hover:opacity-100"
+                             onerror="this.onerror=null; this.src='https://placehold.co/600x400/0F172A/D4AF37?text=Destaque';"
+                        >
+                        
+                        <div class="absolute top-4 right-4 z-20">
+                             <span class="bg-white/10 backdrop-blur-md border border-white/20 text-white text-xs px-3 py-1 rounded-full flex items-center gap-1">
+                                <i data-lucide="star" class="w-3 h-3 text-brand-primary fill-brand-primary"></i> Destaque
+                             </span>
+                        </div>
+
+                        <div class="absolute bottom-5 left-5 z-20 text-white max-w-[90%]">
+                            <p class="text-brand-primary text-xs font-bold uppercase tracking-wider mb-1">${imovel.cidade}</p>
+                            <h4 class="font-serif font-bold text-xl truncate leading-tight mb-2 text-white">${imovel.bairro || 'Oportunidade'}</h4>
+                            <p class="font-light text-2xl text-white border-l-4 border-brand-primary pl-3">${formatCurrency(imovel.valor_numerico)}</p>
+                        </div>
+                    </div>
+                </div>
+                `;
+                destaqueEl.innerHTML += card;
+            });
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+        }
+
+        function debounce(func, wait) {
+            let timeout;
+            return function executedFunction(...args) {
+                const later = () => {
+                    clearTimeout(timeout);
+                    func(...args);
+                };
+                clearTimeout(timeout);
+                timeout = setTimeout(later, wait);
+            };
+        }
+    </script>
+</body>
+</html>
